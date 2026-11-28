@@ -7,6 +7,12 @@ default applies when it is missing.
 
 ## [Unreleased]
 
+### Changed
+- README: the intro shows the feature and the patch paths and the standalone commands; the
+  quick start gains `/feature-review` and `/feature-docs` sections and the `/feature-patch`
+  steps, resume form and escalation; the flow diagram covers the patch path, the brainstorm
+  hand-over and `/feature-docs`; the default layout lists `patch-<n>.<x>.md`.
+
 ## [1.6.1] - 2026-11-05
 
 ### Added
