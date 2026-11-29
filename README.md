@@ -2,11 +2,19 @@
 
 Agent-driven feature development pipeline for **Claude Code**, **Google Antigravity**, **AGY CLI**, **OpenAI Codex**, and **GitHub Copilot**:
 
-**brainstorm → plan → architecture review → implement (orchestrated) → review (optional) → document → commit**
+- **Feature**: brainstorm → plan → architecture review → implement (orchestrated) → review
+  (optional) → document → commit
+- **Bugfix / small patch**: diagnose → implement → gate → review (optional) → document → patch
+  commit
 
-Lost track of where a feature stands? `/feature-next` reads the project's state and tells you
-the next command to run. A bugfix or a small patch? `/feature-patch` skips spec and plan but
-keeps the build gate, the review, the docs and the commit.
+Every step is a command you can also run on its own:
+
+- `/feature-patch` — a bug or a small tweak: skips spec and plan, keeps the build gate, the
+  review, the docs and the commit, and traces the change as patch `n.x` of a feature;
+- `/feature-review` — reviews any feature, patch or path, outside the pipeline too;
+- `/feature-docs` — documents a feature or a code area, or health-checks the wiki (`lint`);
+- `/feature-next` — lost track of where a feature stands? It reads the project's state and
+  tells you the next command to run.
 
 It works on **backend** (Spring Boot + Maven) and **frontend** (React / Next / Vite)
 projects alike: the pipeline is stack-neutral and adapts the verification gate to the
@@ -207,6 +215,11 @@ content/
         └── spec.md           # functional requirements, architectural design, YAGNI out-of-scope
 ```
 
+If the request turns out to be a **fix** (few files, no contract or API change), it does not
+take a feature number: it runs a short diagnosis, saves it as a `specified` patch
+(`patch-<n>.<x>.md`) and hands over to `/feature-patch <n>.<x>` — see
+[Patches and bugfixes](#patches-and-bugfixes--feature-patch). `--feature` skips that check.
+
 ### 1. Planning — `/feature-plan 5 Portfolio PDF export [path/to/spec.md]`
 
 The command **first analyzes** the codebase and the spec (e.g. `spec.md`), then asks only the
@@ -274,6 +287,31 @@ The orchestrator starts from `content/feature/feature-5/plan.md` plus the review
 If a run is interrupted, `/feature-dev 5` picks up from the first work package not yet ticked
 in the plan's checklist.
 
+### Code-review on its own — `/feature-review 5`
+
+The same review `/feature-dev` offers, run whenever you want: on a feature (`5`), a patch
+(`5.1`) or a path, with `--focus <area>` to narrow it. It dispatches `feature-reviewer` on the
+diff, checks it against the plan (or the patch's diagnosis) and the architecture review, and
+reports the findings by severity. It **fixes nothing and commits nothing**: you pick the
+findings to address, and only then does it dispatch an Implementer on them.
+
+### Documentation on its own — `/feature-docs`
+
+The documentation phase of `/feature-dev` and `/feature-patch`, as a standalone command. It
+dispatches `feature-documenter`, which adopts the project's conventions (AGENTS.md /
+CLAUDE.md / GEMINI.md, then the existing wiki's format) before its own defaults:
+
+| Argument | Mode |
+| --- | --- |
+| *(empty)* | documents the recent work (from `git diff` / `git log`); on a project with no wiki, an initial scan of the main areas |
+| `5` | documents feature 5 from its plan and touched files |
+| `src/.../service`, `app/(dashboard)` | documents that code area |
+| `lint` | wiki health check: orphan pages, broken links, stale content, contradictions, coverage gaps |
+
+In the feature and area modes it also updates the project **README** when something
+user-facing changed. It works non-destructively (reads before rewriting, reports
+contradictions instead of overwriting them) and never commits the wiki unless you ask.
+
 ### Patches and bugfixes — `/feature-patch`
 
 A bug in feature 5, or a small tweak that touches a few files and changes no contract or API,
@@ -283,11 +321,9 @@ does not need a spec or a plan:
 /feature-patch 5 PDF export ignores the page orientation
 ```
 
-It attaches to feature 5 (without a number: to the last developed feature), diagnoses the
-problem — for a bug, it reproduces it and defines the failing test — then dispatches one
-Implementer, runs the gate, offers the review, updates the docs only if something documented
-changed, bumps the **patch** version and commits on `fix/5.1-<slug>` — or, if feature 5 is not
-released yet, on feature 5's own branch, without a separate bump. The trace:
+It attaches to feature 5 (without a number: to the last developed feature) as patch `5.1`, and
+works on `fix/5.1-<slug>` — or, if feature 5 is not released yet, on feature 5's own branch,
+without a separate version bump. The trace:
 
 ```
 content/
@@ -298,9 +334,27 @@ content/
         └── patch-5.1.md       # symptom, diagnosis, change, verification, review, commit
 ```
 
-If the diagnosis shows more files or a contract change, it stops and proposes the full
-workflow, keeping the diagnosis as the planning input. `/feature-brainstorm` routes a request
-that turns out to be a fix the same way.
+The steps, in order:
+
+1. **attach and number** — `patch 5.1 → feature 5 "Portfolio PDF export"`, announced before
+   anything is written (numbering is flat: a fix to `5.1` is `5.2`);
+2. **diagnose** (read-only) — for a bug, it reproduces it: root cause with files and lines,
+   the exact file list, the failing test;
+3. **size check** — still a patch? otherwise it escalates (below);
+4. **branch and trace** — the branch above, the patch file and its index row;
+5. **implement and gate** — one Implementer, failing test first, then the build gate until
+   green;
+6. **review** — offered, never run on its own (`/feature-review 5.1`);
+7. **docs** — only when something documented changed, otherwise skipped and said so;
+8. **patch bump and commit** — always a **patch**-level bump, then `fix(feature-5.1): …`,
+   after your confirmation unless `auto_commit: true`; never pushed.
+
+`/feature-patch 5.1` **resumes** patch 5.1 from its patch file: one diagnosed by
+`/feature-brainstorm` (status `specified`) or an interrupted run.
+
+If the diagnosis — or the Implementer, along the way — shows more files or a contract change,
+it **escalates**: the patch becomes `escalated`, nothing is committed, and it proposes
+`/feature-plan <m> <patch-file>` with the diagnosis as the planning input.
 
 ### At any point — `/feature-next`
 
@@ -312,19 +366,24 @@ then offers to launch the command for you. It never merges, pushes or opens PRs.
 ### The flow at a glance
 
 ```
+FEATURE
 /feature-brainstorm 5  →  /feature-plan 5  →  /arch-review 5  →  /feature-dev 5
   explores intent +         analyzes + asks       reviews and          orchestrates Implementers
   approaches & YAGNI        → plan.md             assigns fixes        → gate per wave
   → spec.md                                                            → offers /feature-review
-                                                                       → wiki + README
-                                                                       → version bump → commit
+        │                                                              → wiki + README
+        │ it's a fix                                                   → version bump → commit
+        ▼
+BUGFIX / SMALL PATCH                                         escalates ──→ /feature-plan <m>
+/feature-patch [5 | 5.1] <description>                           ▲
+  attach + number → diagnosis → size check ──────────────────────┘ (more files / contract change)
+  → branch + patch-5.1.md → Implementer + gate → offers /feature-review 5.1
+  → docs (if needed) → patch bump → fix(feature-5.1) commit
 
-                                                       /feature-review 5   (optional, standalone)
-                                                         feature-reviewer on the diff
-                                                         → findings by severity, triage is yours
-
-/feature-patch  (bugfix / small patch) diagnosis → gate → review? → docs → patch commit
-/feature-next   (any time) reads the project's state → the next command, offered to launch
+STANDALONE, AT ANY TIME
+/feature-review [5 | 5.1 | path]   feature-reviewer on the diff → findings by severity, triage is yours
+/feature-docs [5 | path | lint]    feature-documenter → wiki (+ README if user-facing), never commits
+/feature-next [5 | 5.1]            reads the project's state → the next command, offered to launch
 ```
 
 ## What's inside
@@ -408,7 +467,8 @@ references** — they never create a second index. If multiple conflicting conve
         ├── spec.md                     # validated spec (output of /feature-brainstorm, optional)
         ├── requirements.md             # decisions from /feature-plan's questions
         ├── plan.md                     # WP plan (output of /feature-plan, input of /feature-dev)
-        └── architecture-review-<date>.md   # feature review (output of /arch-review <n>)
+        ├── architecture-review-<date>.md   # feature review (output of /arch-review <n>)
+        └── patch-<n>.<x>.md            # patch trace (output of /feature-patch or /feature-brainstorm)
 ```
 
 **Feature status** in the index follows the pipeline: `specified` (`/feature-brainstorm`) →
@@ -462,6 +522,11 @@ disk and in git over the index, and reports any drift between the two.
 - **The code-review is optional and separate.** `/feature-dev` offers it after the
   implementation and before the documentation, but never runs it on its own and never applies
   its findings without your say-so; `/feature-review` also stands alone on any diff.
+- **Patches keep the discipline, not the ceremony.** `/feature-patch` drops spec and plan but
+  keeps the diagnosis, the failing test, the gate, the review offer, the docs and the commit;
+  the size criterion (few files, no contract or API change) is checked again whenever the
+  change grows, and a patch that turns out to be a feature escalates instead of slipping
+  through.
 - **Every feature closes with a commit**, on a dedicated branch and never on `main` —
   documentation and version bump land in the same commit. Confirmation is required unless you
   set `auto_commit: true`; **push and PR are never automatic**.
