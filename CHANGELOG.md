@@ -7,6 +7,8 @@ default applies when it is missing.
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-22
+
 ### Changed
 - README: the intro shows the feature and the patch paths and the standalone commands; the
   quick start gains `/feature-review` and `/feature-docs` sections and the `/feature-patch`
@@ -18,6 +20,7 @@ default applies when it is missing.
   personal or project agent also named `implementer` is no longer launched in its place.
 - README: options passed to the adapter through npm need `--`, and `--scope project` has to run
   from the target project, not from the clone.
+- Adapter `--help`: the `--scope project` example and the npm `--` note match the README.
 
 ## [1.6.1] - 2026-11-05
 
