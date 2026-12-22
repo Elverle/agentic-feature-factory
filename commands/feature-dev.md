@@ -95,7 +95,7 @@ If a review pain point does not concern this feature, ignore it without commenti
 For each WP of the current wave, dispatch **one `implementer` agent** like this:
 
 - **Tool per platform:**
-  - **Claude Code**: Agent tool — `subagent_type: "implementer"`, `model: "<resolved-implementer-model, default: sonnet>"`.
+  - **Claude Code**: Agent tool — `subagent_type: "agentic-feature-factory:implementer"`, `model: "<resolved-implementer-model, default: sonnet>"`.
   - **Antigravity & AGY CLI**: `invoke_subagent` — `TypeName: "self"` (or `"implementer"`), `Role: "Implementer WP <id>"`, `Model: "<resolved-implementer-model, default: inherit>"`.
   - **OpenAI Codex**: `spawn_agent` — `agent_type: "implementer"`, `model: "<resolved-implementer-model, default: gpt5.6-luna>"`, `fork_turns: "none"`.
   - **GitHub Copilot / CLI**: run an isolated sub-session or execute the WP strictly within its declared file boundaries.

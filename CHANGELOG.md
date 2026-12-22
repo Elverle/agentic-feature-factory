@@ -13,6 +13,10 @@ default applies when it is missing.
   steps, resume form and escalation; the flow diagram covers the patch path, the brainstorm
   hand-over and `/feature-docs`; the default layout lists `patch-<n>.<x>.md`.
 
+### Fixed
+- Claude Code: the commands dispatch the implementer as `agentic-feature-factory:implementer`, so a
+  personal or project agent also named `implementer` is no longer launched in its place.
+
 ## [1.6.1] - 2026-11-05
 
 ### Added

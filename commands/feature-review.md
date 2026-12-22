@@ -94,6 +94,7 @@ When the agent (or agents) return:
 2. **Stop at the findings: triage and fixes are mine.** Do not apply corrections on your own,
    do not run formatters, do not commit.
 3. Only if I ask you to fix a specific finding: dispatch a targeted **`implementer`** on it
+   (on Claude Code, `subagent_type: "agentic-feature-factory:implementer"`)
    (or apply it yourself if trivial), then **re-run the stack's verification gate** (BE:
    `mvn spotless:apply` + `mvn verify` with Docker for the ITs; FE: lint + typecheck + test +
    build) and report the outcome.
