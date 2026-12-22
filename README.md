@@ -82,7 +82,11 @@ aff <target>
 
 ---
 
-Run the adapter for your target platform (by default, it installs globally on your machine so you can use the factory across all your projects):
+Run the adapter for your target platform (by default, it installs globally on your machine so you can use the factory across all your projects).
+
+> **Passing options with npm**: put `--` before them, as in `npm run adapt -- codex --dry-run`.
+> Without it npm drops the options without an error, and the adapter runs for real with the
+> defaults. `bun run adapt` and `aff` need no `--`.
 
 ### 1. Google Antigravity & AGY CLI
 
@@ -120,9 +124,17 @@ Installs Copilot prompt files (`.prompt.md`) and project instructions:
 ```bash
 # Global prompts:
 bun run adapt copilot
+# or: npm run adapt copilot
+```
 
-# Or install directly into current project's .github/ directory:
-bun run adapt copilot --scope project
+To install into one project's `.github/` directory instead, run the adapter **from that
+project**: `--scope project` writes to the current directory, and `npm run` / `bun run` always
+run in the clone.
+
+```bash
+cd path/to/your-project
+npx github:Elverle/agentic-feature-factory copilot --scope project
+# or, from a clone: node path/to/agentic-feature-factory/scripts/adapt.mjs copilot --scope project
 ```
 
 In VS Code Copilot Chat or Copilot CLI, type `/` to access every command (`/feature-brainstorm`, `/feature-plan`, `/arch-review`, `/feature-dev`, `/feature-patch`, `/feature-review`, `/feature-docs`, `/feature-next`).
@@ -145,8 +157,9 @@ npm run adapt claude                    # or: bun run adapt claude
 
 The adapter registers the clone as a `directory` marketplace and enables the plugin in
 `~/.claude/settings.json` (merging with your settings, never overwriting them). With
-`--scope project` it writes the GitHub source into the current project's
-`.claude/settings.json` instead, so everyone on the team gets the plugin. Restart Claude Code
+`--scope project`, run from your project as shown for [GitHub Copilot](#3-github-copilot), it
+writes the GitHub source into that project's `.claude/settings.json` instead, so everyone on
+the team gets the plugin. Restart Claude Code
 afterwards; if `/help` does not list the commands, run
 `/plugin install agentic-feature-factory@agentic-feature-factory`.
 
@@ -398,11 +411,11 @@ STANDALONE, AT ANY TIME
 | `/feature-review [n\|n.x\|path]` | command / skill | **Optional, standalone** code-review: dispatches `feature-reviewer` on the feature's (or patch's) diff and reports findings by severity — no fixes, no commits |
 | `/feature-docs [scope]` | command / skill | Documents in wiki format via `feature-documenter` (feature / area / `lint`) and updates the project README when something user-facing changed, standalone |
 | `/feature-next [n\|n.x]` | command / skill | Reads the project's feature and patch state (index, feature folders, branches, working tree) and tells you the next command to run, then offers to launch it; read-only until you confirm |
-| `implementer` | agent | Executes ONE work package test-driven, within the WP's file boundaries; dispatched in parallel by `/feature-dev` |
+| `implementer` | agent | Executes ONE work package test-driven, within the WP's file boundaries; dispatched in parallel by `/feature-dev`, one at a time by `/feature-patch` |
 | `feature-documenter` | agent | Updates the project wiki (and the README, when the feature is user-facing) adopting the **project's** conventions (AGENTS.md/CLAUDE.md/GEMINI.md → existing wiki format → default structure) |
 | `feature-reviewer` | agent | Reviews a feature's diff for correctness, security, silent failures, performance, tests and contract drift; read-only, reports findings by severity |
 | `spring-maven-build` | skill | Backend build/test gate (Docker for Testcontainers; `mvn verify`; formatter; Flyway vs Liquibase detection; multi-module) |
-| `node-frontend-build` | skill | Frontend build/test gate (detects pnpm/yarn/npm; lint + typecheck + test + build) |
+| `node-frontend-build` | skill | Frontend build/test gate (detects pnpm/yarn/npm/bun; lint + typecheck + test + build) |
 
 The documentation phase at the end of `/feature-dev` is the same work `/feature-docs` does,
 integrated into the pipeline. `/feature-docs` stays invocable on its own for targeted docs and
