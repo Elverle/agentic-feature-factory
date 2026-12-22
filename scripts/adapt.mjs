@@ -75,9 +75,11 @@ Options:
 Examples:
   bun run adapt antigravity                  # Install globally for Antigravity & AGY CLI
   npm run adapt codex                        # Install globally for Codex
-  bun run adapt copilot --scope project      # Generate .github/ in current project
+  aff copilot --scope project                # Generate .github/ in the current directory
   node scripts/adapt.mjs codex --orchestrator gpt5.6-sol --implementer gpt5.6-luna
   node scripts/adapt.mjs all --dry-run       # Preview all adapter operations
+
+With npm, put "--" before the options: npm run adapt -- codex --dry-run
 `);
 }
 
